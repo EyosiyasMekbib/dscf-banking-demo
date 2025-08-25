@@ -192,10 +192,8 @@ export default function KYCPortal() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              KYC Management Portal
-            </h1>
-            <p className="text-lg text-muted-foreground">
+            <h1 className="text-2xl font-bold text-gray-900">KYC Management Portal</h1>
+            <p className="text-gray-600 mt-1">
               Review and manage customer onboarding applications with advanced filtering and analytics
             </p>
           </div>
@@ -336,33 +334,36 @@ export default function KYCPortal() {
           </CardContent>
         </Card>
 
-        {/* Enhanced Applications Table */}
-        <Card className="border-0 shadow-lg">
+        {/* Applications Table */}
+        <Card>
           <CardHeader>
-            <div className="flex justify-between items-center">
+            <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl">KYC Applications</CardTitle>
-                <CardDescription>
-                  Showing {filteredApplications.length} of {mockApplications.length} applications
-                </CardDescription>
+                <CardTitle className="flex items-center space-x-2">
+                  <Users className="h-5 w-5" />
+                  <span>KYC Applications</span>
+                  <Badge variant="outline">
+                    {filteredApplications.length} applications
+                  </Badge>
+                </CardTitle>
+                <p className="text-sm text-gray-600 mt-1">
+                  Review and manage customer onboarding applications
+                </p>
               </div>
-              <Badge variant="outline" className="text-sm">
-                {filteredApplications.length} Results
-              </Badge>
             </div>
           </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
+          <CardContent>
+            <div className="border rounded-lg">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/50">
-                    <TableHead className="font-semibold">Application ID</TableHead>
-                    <TableHead className="font-semibold">Customer</TableHead>
-                    <TableHead className="font-semibold">Account Type</TableHead>
-                    <TableHead className="font-semibold">Risk Level</TableHead>
-                    <TableHead className="font-semibold">Status</TableHead>
-                    <TableHead className="font-semibold">Submitted</TableHead>
-                    <TableHead className="font-semibold text-center">Actions</TableHead>
+                  <TableRow>
+                    <TableHead>Application ID</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Account Type</TableHead>
+                    <TableHead>Risk Level</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -379,53 +380,46 @@ export default function KYCPortal() {
                     filteredApplications.map((application) => {
                       const StatusIcon = statusIcons[application.status];
                       return (
-                        <TableRow key={application.id} className="hover:bg-muted/50 transition-colors">
-                          <TableCell className="font-mono font-medium text-blue-600 dark:text-blue-400">
+                        <TableRow key={application.id}>
+                          <TableCell className="font-medium">
                             {application.id}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 text-sm font-medium">
                                 {application.customerName.split(' ').map(n => n[0]).join('')}
                               </div>
-                              <div className="flex flex-col">
-                                <span className="font-medium">{application.customerName}</span>
-                                <span className="text-sm text-muted-foreground flex items-center gap-1">
-                                  <Mail className="h-3 w-3" />
-                                  {application.email}
-                                </span>
+                              <div>
+                                <div className="font-medium">{application.customerName}</div>
+                                <div className="text-sm text-gray-600">{application.email}</div>
                               </div>
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize font-medium">
+                            <Badge variant="outline">
                               {application.accountType}
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge className={`${riskColors[application.riskLevel]} font-medium`}>
-                              {application.riskLevel.toUpperCase()}
+                            <Badge className={riskColors[application.riskLevel]}>
+                              {application.riskLevel}
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <StatusIcon className="h-4 w-4" />
-                              <Badge className={`${statusColors[application.status]} font-medium`}>
-                                {application.status.toUpperCase()}
-                              </Badge>
-                            </div>
+                            <Badge className={statusColors[application.status]}>
+                              {application.status}
+                            </Badge>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="text-sm text-gray-600">
                             {formatDate(application.submittedAt)}
                           </TableCell>
-                          <TableCell className="text-center">
+                          <TableCell>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => handleReview(application)}
-                              className="hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors"
                             >
-                              <Eye className="h-4 w-4 mr-2" />
+                              <Eye className="h-4 w-4 mr-1" />
                               Review
                             </Button>
                           </TableCell>

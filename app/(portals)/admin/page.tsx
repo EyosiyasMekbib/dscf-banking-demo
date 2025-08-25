@@ -132,18 +132,16 @@ function KpiCard({
   onClick?: () => void;
 }) {
   return (
-    <Card className={onClick ? 'hover:shadow-md transition-shadow cursor-pointer' : ''} onClick={onClick}>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-gray-600">{title}</p>
-            <p className="text-2xl font-bold text-gray-900">{value}</p>
-            {trend && (
-              <p className="text-xs text-gray-500 mt-1">{trend}</p>
-            )}
-          </div>
-          <Icon className={`h-8 w-8 ${color}`} />
-        </div>
+    <Card className={onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className={`h-4 w-4 ${color === 'text-blue-600' ? 'text-muted-foreground' : color}`} />
+      </CardHeader>
+      <CardContent onClick={onClick}>
+        <div className="text-2xl font-bold">{value}</div>
+        {trend && (
+          <p className="text-xs text-muted-foreground">{trend}</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -179,7 +177,7 @@ function ActivityRow({ activity }: { activity: typeof mockRecentActivities[0] })
           </div>
           <div>
             <p className="font-medium text-sm">{activity.description}</p>
-            <p className="text-xs text-gray-500">by {activity.user}</p>
+            <p className="text-xs text-muted-foreground">by {activity.user}</p>
           </div>
         </div>
       </TableCell>
@@ -189,7 +187,7 @@ function ActivityRow({ activity }: { activity: typeof mockRecentActivities[0] })
         </Badge>
       </TableCell>
       <TableCell>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           {new Date(activity.timestamp).toLocaleString()}
         </p>
       </TableCell>
@@ -265,15 +263,20 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-        <p className="text-gray-600 mt-1">
-          System overview, configuration management, and administrative controls
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+          <p className="text-muted-foreground">
+            System overview, configuration management, and administrative controls
+          </p>
+        </div>
+        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          Live Updates
+        </Badge>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           title="Total Users"
           value={mockAdminKpis.totalUsers}

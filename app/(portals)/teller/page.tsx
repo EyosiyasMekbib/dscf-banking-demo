@@ -54,7 +54,7 @@ import { SLATracker } from '@/lib/mocks/slaStore';
 const mockDepositSLATrackers: Record<string, SLATracker> = {
   'DEP-001': {
     id: 'sla-deposit-001',
-    entityType: 'deposit_processing',
+    entityType: 'transaction',
     entityId: 'DEP-001',
     slaConfigId: 'deposit-processing-sla',
     startTime: new Date('2024-01-15T10:30:00Z'),
@@ -64,7 +64,7 @@ const mockDepositSLATrackers: Record<string, SLATracker> = {
   },
   'DEP-002': {
     id: 'sla-deposit-002',
-    entityType: 'deposit_processing',
+    entityType: 'transaction',
     entityId: 'DEP-002',
     slaConfigId: 'deposit-processing-sla',
     startTime: new Date('2024-01-15T11:15:00Z'),
@@ -74,47 +74,13 @@ const mockDepositSLATrackers: Record<string, SLATracker> = {
   },
   'DEP-003': {
     id: 'sla-deposit-003',
-    entityType: 'deposit_processing',
+    entityType: 'transaction',
     entityId: 'DEP-003',
     slaConfigId: 'deposit-processing-sla',
     startTime: new Date('2024-01-14T16:45:00Z'),
     thresholdTime: new Date('2024-01-14T20:45:00Z'),
     escalationTime: new Date('2024-01-15T00:45:00Z'),
-    status: 'overdue'
-  }
-};
-
-// Mock data for pending deposits
-const mockDepositSLATrackers: Record<string, SLATracker> = {
-  'DEP-001': {
-    id: 'sla-deposit-001',
-    entityType: 'deposit_processing',
-    entityId: 'DEP-001',
-    slaConfigId: 'deposit-processing-sla',
-    startTime: new Date('2024-01-15T10:30:00Z'),
-    thresholdTime: new Date('2024-01-15T14:30:00Z'),
-    escalationTime: new Date('2024-01-15T18:30:00Z'),
-    status: 'active'
-  },
-  'DEP-002': {
-    id: 'sla-deposit-002',
-    entityType: 'deposit_processing',
-    entityId: 'DEP-002',
-    slaConfigId: 'deposit-processing-sla',
-    startTime: new Date('2024-01-15T11:15:00Z'),
-    thresholdTime: new Date('2024-01-15T15:15:00Z'),
-    escalationTime: new Date('2024-01-15T19:15:00Z'),
-    status: 'active'
-  },
-  'DEP-003': {
-    id: 'sla-deposit-003',
-    entityType: 'deposit_processing',
-    entityId: 'DEP-003',
-    slaConfigId: 'deposit-processing-sla',
-    startTime: new Date('2024-01-14T16:45:00Z'),
-    thresholdTime: new Date('2024-01-14T20:45:00Z'),
-    escalationTime: new Date('2024-01-15T00:45:00Z'),
-    status: 'overdue'
+    status: 'escalated'
   }
 };
 
@@ -250,17 +216,15 @@ function KpiCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-gray-600">{title}</p>
-            <p className="text-2xl font-bold text-gray-900">{value}</p>
-            {trend && (
-              <p className="text-xs text-gray-500 mt-1">{trend}</p>
-            )}
-          </div>
-          <Icon className={`h-8 w-8 ${color}`} />
-        </div>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className={`h-4 w-4 ${color === 'text-blue-600' ? 'text-muted-foreground' : color}`} />
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+        {trend && (
+          <p className="text-xs text-muted-foreground">{trend}</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -326,19 +290,19 @@ function DepositActionDialog({
           <div className="p-4 bg-gray-50 rounded-lg">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <Label className="text-gray-500">Customer</Label>
+                <Label className="text-muted-foreground">Customer</Label>
                 <p className="font-medium">{deposit.customerName}</p>
               </div>
               <div>
-                <Label className="text-gray-500">Account</Label>
+                <Label className="text-muted-foreground">Account</Label>
                 <p className="font-mono">{deposit.accountNumber}</p>
               </div>
               <div>
-                <Label className="text-gray-500">Amount</Label>
+                <Label className="text-muted-foreground">Amount</Label>
                 <p className="font-medium">ETB {deposit.amount.toLocaleString()}</p>
               </div>
               <div>
-                <Label className="text-gray-500">Method</Label>
+                <Label className="text-muted-foreground">Method</Label>
                 <p>{deposit.depositMethod}</p>
               </div>
             </div>
@@ -393,19 +357,19 @@ function DepositRow({
       <TableCell>
         <div>
           <p className="font-medium">{deposit.customerName}</p>
-          <p className="text-sm text-gray-500">{deposit.accountNumber}</p>
+          <p className="text-sm text-muted-foreground">{deposit.accountNumber}</p>
         </div>
       </TableCell>
       <TableCell>
         <div>
           <p className="font-medium">ETB {deposit.amount.toLocaleString()}</p>
-          <p className="text-sm text-gray-500">{deposit.depositMethod}</p>
+          <p className="text-sm text-muted-foreground">{deposit.depositMethod}</p>
         </div>
       </TableCell>
       <TableCell>
         <div>
           <p className="text-sm">{deposit.submittedBy}</p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground">
             {new Date(deposit.createdAt).toLocaleString()}
           </p>
         </div>
@@ -413,7 +377,7 @@ function DepositRow({
       <TableCell>
         <div className="flex items-center space-x-2">
           {deposit.slaTracker && (
-            <SLAIndicator tracker={deposit.slaTracker} size="sm" />
+            <SLAIndicator tracker={deposit.slaTracker} showTimeRemaining={false} />
           )}
           <div className={`text-sm ${
             isOverdue ? 'text-red-600' : timeUntilDeadline < 1 ? 'text-yellow-600' : 'text-gray-600'
@@ -532,15 +496,20 @@ export default function TellerDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Teller Dashboard</h1>
-        <p className="text-gray-600 mt-1">
-          Process pending deposits and review flagged transactions
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Teller Dashboard</h1>
+          <p className="text-muted-foreground">
+            Process pending deposits and review flagged transactions
+          </p>
+        </div>
+        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          Live Updates
+        </Badge>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           title="Pending Deposits"
           value={mockKpis.pendingDeposits}

@@ -173,15 +173,20 @@ export const mockFaydaResendOtp = async (faydaId: string) => {
 export const mockDocumentUpload = async (file: File, documentType: string) => {
   await mockDelay(1500);
   
+  // Validate file parameter
+  if (!file) {
+    throw new Error('No file provided for upload.');
+  }
+  
   // Validate file type and size
   const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
   const maxSize = 5 * 1024 * 1024; // 5MB
   
-  if (!allowedTypes.includes(file.type)) {
+  if (!file.type || !allowedTypes.includes(file.type)) {
     throw new Error('Invalid file type. Only JPEG, PNG, and PDF are allowed.');
   }
   
-  if (file.size > maxSize) {
+  if (!file.size || file.size > maxSize) {
     throw new Error('File size too large. Maximum 5MB allowed.');
   }
   

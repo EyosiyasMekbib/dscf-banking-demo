@@ -141,7 +141,7 @@ export default function OnboardingPage() {
         setIsRedirecting(false);
       };
     }
-  }, [onboardingState?.isSubmitted, onboardingState?.currentApplicationId, router, isRedirecting]);
+  }, [onboardingState?.isSubmitted, onboardingState?.currentApplicationId, router]);
 
   const currentStepConfig = ONBOARDING_STEPS.find(step => step.id === onboardingState?.step);
   const currentStepIndex = ONBOARDING_STEPS.findIndex(step => step.id === onboardingState?.step);
@@ -181,13 +181,10 @@ export default function OnboardingPage() {
           break;
           
         case 'document_upload':
-          // Upload documents
-          const uploadPromises = stepData.documents.map((doc: any) => 
-            mockDocumentUpload(doc.file, doc.type)
-          );
-          const uploadedDocs = await Promise.all(uploadPromises);
+          // Documents are already uploaded by DocumentUploadStep component
+          // Just pass through the documents data
           processedData = {
-            documents: uploadedDocs
+            documents: stepData.documents
           };
           break;
           

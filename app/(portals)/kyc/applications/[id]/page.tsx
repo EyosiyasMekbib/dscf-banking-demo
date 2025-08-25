@@ -130,7 +130,7 @@ function DocumentCard({ document }: { document: DocumentMetadata }) {
       case 'VERIFIED': return 'bg-green-100 text-green-800';
       case 'REJECTED': return 'bg-red-100 text-red-800';
       case 'UPLOADED': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-gray-100 text-muted-foreground';
     }
   };
 
@@ -150,7 +150,7 @@ function DocumentCard({ document }: { document: DocumentMetadata }) {
             <FileText className="h-5 w-5 text-blue-600" />
             <div>
               <p className="font-medium text-sm">{document.fileName}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 {document.documentType.replace('_', ' ').toUpperCase()} • {formatFileSize(document.fileSize)}
               </p>
             </div>
@@ -161,7 +161,7 @@ function DocumentCard({ document }: { document: DocumentMetadata }) {
         </div>
         
         <div className="flex items-center justify-between">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground">
             Uploaded: {new Date(document.uploadedAt).toLocaleDateString()}
           </p>
           <div className="flex space-x-2">
@@ -389,7 +389,7 @@ export default function KYCApplicationDetailPage() {
         <div className="text-center">
           <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">Application Not Found</h3>
-          <p className="text-gray-600 mb-4">The requested KYC application could not be found.</p>
+        <p className="text-muted-foreground mb-4">The requested KYC application could not be found.</p>
           <Button onClick={() => router.push('/kyc/applications')}>
             Back to Applications
           </Button>
@@ -441,9 +441,9 @@ export default function KYCApplicationDetailPage() {
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
-              KYC Application Review
-            </h1>
-            <p className="text-gray-600 mt-1">
+          KYC Application Details
+        </h1>
+        <p className="text-muted-foreground mt-1">
               Application ID: {extendedApplication.id}
             </p>
           </div>
@@ -451,7 +451,7 @@ export default function KYCApplicationDetailPage() {
         
         {/* SLA Status */}
         <div className={`text-right ${
-          isOverdue ? 'text-red-600' : timeUntilDeadline < 2 ? 'text-yellow-600' : 'text-gray-600'
+          isOverdue ? 'text-red-600' : timeUntilDeadline < 2 ? 'text-yellow-600' : 'text-muted-foreground'
         }`}>
           <p className="font-medium">
             {isOverdue ? 'Overdue' : `${timeUntilDeadline}h remaining`}
@@ -476,27 +476,27 @@ export default function KYCApplicationDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Full Name</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Full Name</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.fullName}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Date of Birth</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Date of Birth</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.dateOfBirth}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Gender</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Gender</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.gender}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Phone Number</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Phone Number</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.phoneNumber}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Email</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Email</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.email}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Occupation</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Occupation</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.occupation || 'Not provided'}</p>
                 </div>
               </div>
@@ -504,17 +504,17 @@ export default function KYCApplicationDetailPage() {
               <Separator />
               
               <div>
-                <Label className="text-sm font-medium text-gray-500">Address</Label>
+                <Label className="text-sm font-medium text-muted-foreground">Address</Label>
                 <p className="text-sm">{extendedApplication.personalInfo?.address}</p>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Monthly Income</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Monthly Income</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.monthlyIncome || 'Not provided'}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Purpose of Account</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Purpose of Account</Label>
                   <p className="text-sm">{extendedApplication.personalInfo?.purposeOfAccount || 'Not provided'}</p>
                 </div>
               </div>
@@ -538,11 +538,11 @@ export default function KYCApplicationDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Fayda ID</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Fayda ID</Label>
                   <p className="text-sm font-mono">{extendedApplication.faydaData?.faydaId}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">Verification Status</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Verification Status</Label>
                   <p className="text-sm">{extendedApplication.faydaData?.verificationStatus}</p>
                 </div>
               </div>
@@ -619,7 +619,7 @@ export default function KYCApplicationDetailPage() {
               
               <div>
                 <span className="text-sm font-medium">Submitted</span>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {extendedApplication.submittedAt ? new Date(extendedApplication.submittedAt).toLocaleString() : 'N/A'}
                 </p>
               </div>
@@ -641,14 +641,14 @@ export default function KYCApplicationDetailPage() {
               
               <div>
                 <span className="text-sm font-medium">AML Hits</span>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {extendedApplication.amlHits.length === 0 ? 'No matches found' : `${extendedApplication.amlHits.length} matches`}
                 </p>
               </div>
               
               <div>
                 <span className="text-sm font-medium">PEP Hits</span>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {extendedApplication.pepHits.length === 0 ? 'No matches found' : `${extendedApplication.pepHits.length} matches`}
                 </p>
               </div>

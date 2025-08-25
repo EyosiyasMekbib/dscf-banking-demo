@@ -113,7 +113,7 @@ export default function CustomerDashboard() {
       case 'FEE':
         return <ArrowUpRight className="h-4 w-4 text-orange-600" />;
       default:
-        return <RefreshCw className="h-4 w-4 text-gray-600" />;
+        return <RefreshCw className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -130,11 +130,16 @@ export default function CustomerDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">My Accounts</h1>
-        <p className="text-muted-foreground">
-          Manage your virtual accounts and view transaction history
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">My Accounts</h1>
+          <p className="text-muted-foreground">
+            Manage your virtual accounts and view transaction history
+          </p>
+        </div>
+        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          Live Updates
+        </Badge>
       </div>
 
       {/* Account Summary Cards */}

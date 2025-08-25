@@ -9,24 +9,16 @@ import {
   Users,
   FileText,
   TrendingUp,
-  Calendar,
-  Eye,
+  ArrowRight,
 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+// Removed table imports as we're using card-based layout now
 
 import { SLAIndicator, SLASummary } from '@/components/dashboard/SLAIndicator';
-import { getSLATrackers, getOverdueTrackers, getEscalationDueTrackers } from '@/lib/mocks/slaStore';
+import { getSLATrackers, getOverdueSLATrackers, getEscalationDueSLATrackers } from '@/lib/mocks/slaStore';
 import { KYCApplication } from '@/types';
 import { request } from '@/lib/apiClient';
 
@@ -100,25 +92,27 @@ function getStatusBadge(status: string) {
 export default function KYCOverviewPage() {
   // Get SLA trackers for summary
   const allTrackers = getSLATrackers({ entityType: 'kyc_application' });
-  const overdueTrackers = getOverdueTrackers();
-  const escalationDueTrackers = getEscalationDueTrackers();
+  const overdueTrackers = getOverdueSLATrackers();
+  const escalationDueTrackers = getEscalationDueSLATrackers();
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">KYC Overview</h1>
-          <p className="text-gray-600">Monitor application reviews and SLA compliance</p>
+          <h1 className="text-3xl font-bold tracking-tight">KYC Officer Dashboard</h1>
+          <p className="text-muted-foreground">Monitor application reviews and SLA compliance</p>
         </div>
-        <Button onClick={() => window.location.href = '/portals/kyc/applications'}>
-          <FileText className="h-4 w-4 mr-2" />
-          View All Applications
-        </Button>
+        <div className="flex items-center space-x-2">
+          <Badge variant="outline" className="text-xs">
+            <TrendingUp className="h-3 w-3 mr-1" />
+            Live Updates
+          </Badge>
+        </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Applications</CardTitle>
@@ -168,103 +162,102 @@ export default function KYCOverviewPage() {
         </Card>
       </div>
 
-      {/* SLA Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
-            SLA Status Overview
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <SLASummary trackers={allTrackers} />
-          
-          {overdueTrackers.length > 0 && (
-            <div className="mt-4 p-4 bg-red-50 rounded-lg border border-red-200">
-              <h4 className="font-medium text-red-800 mb-2">Overdue Applications ({overdueTrackers.length})</h4>
-              <div className="space-y-2">
-                {overdueTrackers.slice(0, 3).map((tracker) => (
-                  <div key={tracker.id} className="flex items-center justify-between text-sm">
-                    <span className="text-red-700">{tracker.entityId}</span>
-                    <SLAIndicator tracker={tracker} size="sm" />
+      {/* Quick Actions */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Review Queue
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {mockRecentApplications.length > 0 ? (
+              <div className="space-y-3">
+                {mockRecentApplications.slice(0, 3).map((application) => (
+                  <div key={application.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className="space-y-1">
+                      <p className="font-medium text-sm">{application.applicantName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        ID: {application.id}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Submitted: {new Date(application.submittedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end space-y-1">
+                      {getStatusBadge(application.status)}
+                      {getRiskBadge(application.riskScore)}
+                    </div>
                   </div>
                 ))}
-                {overdueTrackers.length > 3 && (
-                  <p className="text-xs text-red-600">+{overdueTrackers.length - 3} more overdue</p>
-                )}
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => window.location.href = '/portals/kyc/applications'}
+                >
+                  View All Applications
+                  <FileText className="h-4 w-4 ml-2" />
+                </Button>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="text-center py-6 text-muted-foreground">
+                <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No pending applications</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-          {escalationDueTrackers.length > 0 && (
-            <div className="mt-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-              <h4 className="font-medium text-yellow-800 mb-2">Escalation Due ({escalationDueTrackers.length})</h4>
-              <div className="space-y-2">
-                {escalationDueTrackers.slice(0, 3).map((tracker) => (
-                  <div key={tracker.id} className="flex items-center justify-between text-sm">
-                    <span className="text-yellow-700">{tracker.entityId}</span>
-                    <SLAIndicator tracker={tracker} size="sm" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5" />
+              SLA Alerts
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {overdueTrackers.length > 0 && (
+                <div className="flex items-center justify-between p-3 border border-red-200 rounded-lg bg-red-50">
+                  <div className="space-y-1">
+                    <p className="font-medium text-sm text-red-800">Overdue Applications</p>
+                    <p className="text-xs text-red-600">{overdueTrackers.length} applications overdue</p>
                   </div>
-                ))}
-                {escalationDueTrackers.length > 3 && (
-                  <p className="text-xs text-yellow-600">+{escalationDueTrackers.length - 3} more due for escalation</p>
-                )}
-              </div>
+                  <Badge variant="destructive" className="text-xs">
+                    URGENT
+                  </Badge>
+                </div>
+              )}
+              
+              {escalationDueTrackers.length > 0 && (
+                <div className="flex items-center justify-between p-3 border border-yellow-200 rounded-lg bg-yellow-50">
+                  <div className="space-y-1">
+                    <p className="font-medium text-sm text-yellow-800">Escalation Due</p>
+                    <p className="text-xs text-yellow-600">{escalationDueTrackers.length} applications due for escalation</p>
+                  </div>
+                  <Badge variant="outline" className="text-xs border-yellow-500 text-yellow-700">
+                    WARNING
+                  </Badge>
+                </div>
+              )}
+              
+              {overdueTrackers.length === 0 && escalationDueTrackers.length === 0 && (
+                <div className="text-center py-6 text-muted-foreground">
+                  <CheckCircle className="h-12 w-12 mx-auto mb-2 opacity-50 text-green-500" />
+                  <p className="text-sm">All applications within SLA</p>
+                </div>
+              )}
+              
+              <Button variant="outline" className="w-full">
+                View SLA Dashboard
+                <TrendingUp className="h-4 w-4 ml-2" />
+              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Recent Applications */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Recent Applications
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Application ID</TableHead>
-                <TableHead>Applicant</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Risk</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mockRecentApplications.map((application) => (
-                <TableRow key={application.id}>
-                  <TableCell className="font-medium">{application.id}</TableCell>
-                  <TableCell>{application.applicantName}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{application.type}</Badge>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(application.status)}</TableCell>
-                  <TableCell>{getRiskBadge(application.riskScore)}</TableCell>
-                  <TableCell>
-                    {new Date(application.submittedAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => window.location.href = `/portals/kyc/applications/${application.id}`}
-                    >
-                      <Eye className="h-4 w-4 mr-1" />
-                      Review
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

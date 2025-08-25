@@ -183,7 +183,7 @@ function getStatusIcon(status: string) {
     case 'ESCALATED':
       return <AlertTriangle className="h-4 w-4 text-orange-600" />;
     default:
-      return <FileText className="h-4 w-4 text-gray-600" />;
+        return <FileText className="h-4 w-4 text-muted-foreground" />;
   }
 }
 
@@ -193,11 +193,11 @@ function getStatusBadge(status: string) {
     APPROVED: 'bg-green-100 text-green-800',
     REJECTED: 'bg-red-100 text-red-800',
     ESCALATED: 'bg-orange-100 text-orange-800',
-    DRAFT: 'bg-gray-100 text-gray-800',
+    DRAFT: 'bg-gray-100 text-muted-foreground',
   };
   
   return (
-    <Badge className={variants[status as keyof typeof variants] || 'bg-gray-100 text-gray-800'}>
+    <Badge className={variants[status as keyof typeof variants] || 'bg-gray-100 text-muted-foreground'}>
       {status}
     </Badge>
   );
@@ -211,7 +211,7 @@ function getRiskBadge(risk: string) {
   };
   
   return (
-    <Badge className={variants[risk as keyof typeof variants] || 'bg-gray-100 text-gray-800'}>
+    <Badge className={variants[risk as keyof typeof variants] || 'bg-gray-100 text-muted-foreground'}>
       {risk.toUpperCase()}
     </Badge>
   );
@@ -248,7 +248,7 @@ export default function KYCApplicationsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">KYC Applications</h1>
-          <p className="text-gray-600 mt-1">
+        <p className="text-muted-foreground mt-1">
             Review and manage customer onboarding applications
           </p>
         </div>
@@ -270,7 +270,7 @@ export default function KYCApplicationsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             {/* Search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search applications..."
                 value={searchQuery}
@@ -336,7 +336,7 @@ export default function KYCApplicationsPage() {
 
       {/* Results Summary */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Showing {filteredApplications.length} of {mockApplications.length} applications
         </p>
       </div>
@@ -373,7 +373,7 @@ export default function KYCApplicationsPage() {
                         {getStatusIcon(application.status)}
                         <div>
                           <p className="font-medium text-sm">{application.id}</p>
-                          <p className="text-xs text-gray-500">Priority {application.priority}</p>
+                          <p className="text-xs text-muted-foreground">Priority {application.priority}</p>
                         </div>
                       </div>
                     </TableCell>
@@ -381,13 +381,13 @@ export default function KYCApplicationsPage() {
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         {application.applicationType === 'INDIVIDUAL' ? (
-                          <User className="h-4 w-4 text-gray-400" />
+                          <User className="h-4 w-4 text-muted-foreground" />
                         ) : (
-                          <Building2 className="h-4 w-4 text-gray-400" />
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
                         )}
                         <div>
                           <p className="font-medium text-sm">{application.applicantName}</p>
-                          <p className="text-xs text-gray-500">{application.personalInfo?.email}</p>
+                          <p className="text-xs text-muted-foreground">{application.personalInfo?.email}</p>
                         </div>
                       </div>
                     </TableCell>
@@ -417,7 +417,7 @@ export default function KYCApplicationsPage() {
                       <p className="text-sm">
                         {application.submittedAt ? new Date(application.submittedAt).toLocaleDateString() : 'N/A'}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         {application.submittedAt ? new Date(application.submittedAt).toLocaleTimeString() : ''}
                       </p>
                     </TableCell>
@@ -430,7 +430,7 @@ export default function KYCApplicationsPage() {
                           showTimeRemaining={true}
                         />
                       ) : (
-                        <div className="text-sm text-gray-500">No SLA</div>
+                        <div className="text-sm text-muted-foreground">No SLA</div>
                       )}
                     </TableCell>
                     
@@ -455,8 +455,8 @@ export default function KYCApplicationsPage() {
           </Table>
           
           {filteredApplications.length === 0 && (
-            <div className="p-8 text-center text-gray-500">
-              <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+            <div className="p-8 text-center text-muted-foreground">
+              <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
               <p>No applications found</p>
               <p className="text-sm">Try adjusting your search criteria</p>
             </div>
