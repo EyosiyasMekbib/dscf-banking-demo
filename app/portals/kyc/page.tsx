@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useKYCApplicationsWithAccounts, useAccountStatusHelpers } from '@/hooks/useAccountStatus';
+import { AccountWithStatus } from '@/lib/mocks/accountStatusService';
 import {
   Select,
   SelectContent,
@@ -124,7 +127,14 @@ const riskColors: Record<RiskLevel, string> = {
 };
 
 export default function KYCPortal() {
-  const [selectedApplication, setSelectedApplication] = useState<KYCApplication | null>(null);
+  // Mock user ID - in real app, get from auth context
+  const userId = 'user-123';
+  
+  // Use the new hooks for account status integration
+  const { applications, loading, error, updateApplicationStatus, refreshApplications } = useKYCApplicationsWithAccounts();
+  const { getStatusColor, getStatusLabel } = useAccountStatusHelpers();
+  
+  const [selectedApplication, setSelectedApplication] = useState<AccountWithStatus | null>(null);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [decision, setDecision] = useState('');
   const [comments, setComments] = useState('');
@@ -133,48 +143,68 @@ export default function KYCPortal() {
   const [riskFilter, setRiskFilter] = useState<RiskLevel | 'all'>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const handleReview = (application: KYCApplication) => {
+  const handleReview = (application: AccountWithStatus) => {
     setSelectedApplication(application);
     setReviewDialogOpen(true);
   };
 
-  const handleSubmitReview = () => {
-    console.log('Submitting review:', {
-      applicationId: selectedApplication?.id,
-      decision,
-      comments,
-    });
-    setReviewDialogOpen(false);
-    setDecision('');
-    setComments('');
-    setSelectedApplication(null);
+  const handleSubmitReview = async () => {
+    if (!selectedApplication) return;
+    
+    try {
+      const status = decision === 'approve' ? 'APPROVED' : decision === 'reject' ? 'REJECTED' : 'UNDER_REVIEW';
+      await updateApplicationStatus(
+        selectedApplication.id,
+        status,
+        userId,
+        comments
+      );
+      
+      setReviewDialogOpen(false);
+      setDecision('');
+      setComments('');
+      setSelectedApplication(null);
+      
+      // Refresh the applications list
+      refreshApplications();
+    } catch (error) {
+      console.error('Failed to update application status:', error);
+    }
   };
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsRefreshing(false);
+    try {
+      await refreshApplications();
+    } catch (error) {
+      console.error('Failed to refresh applications:', error);
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const filteredApplications = useMemo(() => {
-    return mockApplications.filter(app => {
-      const matchesSearch = app.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           app.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           app.id.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || app.status === statusFilter;
-      const matchesRisk = riskFilter === 'all' || app.riskLevel === riskFilter;
+    return applications.filter(app => {
+      const matchesSearch = app.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           app.applicationId?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || 
+        (statusFilter === 'pending' && (app.onboardingStatus === 'KYC_PENDING' || app.onboardingStatus === 'KYC_UNDER_REVIEW')) ||
+        (statusFilter === 'approved' && app.onboardingStatus === 'KYC_APPROVED') ||
+        (statusFilter === 'rejected' && app.onboardingStatus === 'KYC_REJECTED');
+      const matchesRisk = riskFilter === 'all'; // Risk level not available in AccountWithStatus
       return matchesSearch && matchesStatus && matchesRisk;
     });
-  }, [searchTerm, statusFilter, riskFilter]);
+  }, [applications, searchTerm, statusFilter, riskFilter]);
 
   const stats = useMemo(() => {
-    const pending = mockApplications.filter(app => app.status === 'pending').length;
-    const approved = mockApplications.filter(app => app.status === 'approved').length;
-    const rejected = mockApplications.filter(app => app.status === 'rejected').length;
-    const highRisk = mockApplications.filter(app => app.riskLevel === 'high').length;
+    const pending = applications.filter(app => 
+      app.onboardingStatus === 'KYC_PENDING' || app.onboardingStatus === 'KYC_UNDER_REVIEW'
+    ).length;
+    const approved = applications.filter(app => app.onboardingStatus === 'KYC_APPROVED').length;
+    const rejected = applications.filter(app => app.onboardingStatus === 'KYC_REJECTED').length;
+    const highRisk = 0; // Risk level not available in AccountWithStatus
     return { pending, approved, rejected, highRisk };
-  }, []);
+  }, [applications]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -378,20 +408,25 @@ export default function KYCPortal() {
                     </TableRow>
                   ) : (
                     filteredApplications.map((application) => {
-                      const StatusIcon = statusIcons[application.status];
+                      // Map onboarding status to display status
+                      const displayStatus = application.onboardingStatus === 'KYC_PENDING' ? 'pending' :
+                                          application.onboardingStatus === 'KYC_APPROVED' ? 'approved' :
+                                          application.onboardingStatus === 'KYC_REJECTED' ? 'rejected' : 'pending';
+                      const StatusIcon = statusIcons[displayStatus as ApplicationStatus];
+                      
                       return (
                         <TableRow key={application.id}>
                           <TableCell className="font-medium">
-                            {application.id}
+                            {application.applicationId || application.id}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-3">
                               <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 text-sm font-medium">
-                                {application.customerName.split(' ').map(n => n[0]).join('')}
+                                {application.userId.substring(0, 2).toUpperCase()}
                               </div>
                               <div>
-                                <div className="font-medium">{application.customerName}</div>
-                                <div className="text-sm text-gray-600">{application.email}</div>
+                                <div className="font-medium">User {application.userId}</div>
+                                <div className="text-sm text-gray-600">Account: {application.accountNumber}</div>
                               </div>
                             </div>
                           </TableCell>
@@ -401,17 +436,17 @@ export default function KYCPortal() {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge className={riskColors[application.riskLevel]}>
-                              {application.riskLevel}
+                            <Badge className="bg-gray-100 text-gray-800">
+                              N/A
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge className={statusColors[application.status]}>
-                              {application.status}
+                            <Badge className={getStatusColor(application.onboardingStatus)}>
+                              {getStatusLabel(application.onboardingStatus)}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-sm text-gray-600">
-                            {formatDate(application.submittedAt)}
+                            {formatDate(application.createdAt)}
                           </TableCell>
                           <TableCell>
                             <Button
@@ -455,23 +490,23 @@ export default function KYCPortal() {
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Full Name</Label>
+                    <Label>User ID</Label>
                     <div className="text-sm font-medium">
-                      {selectedApplication.customerName}
+                      {selectedApplication.userId}
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Email</Label>
+                    <Label>Account Number</Label>
                     <div className="text-sm font-medium flex items-center gap-2">
                       <Mail className="h-4 w-4" />
-                      {selectedApplication.email}
+                      {selectedApplication.accountNumber}
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Phone</Label>
+                    <Label>Application ID</Label>
                     <div className="text-sm font-medium flex items-center gap-2">
                       <Phone className="h-4 w-4" />
-                      {selectedApplication.phone}
+                      {selectedApplication.applicationId || 'N/A'}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -493,21 +528,16 @@ export default function KYCPortal() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-2">
-                    {selectedApplication.documents.map((doc: string, index: number) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-3 border rounded-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4" />
-                          <span className="text-sm font-medium">{doc}</span>
-                        </div>
-                        <Button variant="outline" size="sm">
+                    <div className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4" />
+                        <span className="text-sm font-medium">KYC Documents</span>
+                      </div>
+                      <Button variant="outline" size="sm">
                           <Eye className="h-4 w-4 mr-2" />
                           View
                         </Button>
                       </div>
-                    ))}
                   </div>
                 </CardContent>
               </Card>

@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, ArrowUpRight, ArrowDownLeft, RefreshCw, Search, Filter } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Eye, ArrowUpRight, ArrowDownLeft, RefreshCw, Search, Filter, AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { Account, Transaction } from '@/types';
+import { useCustomerAccounts, useAccountStatusHelpers } from '@/hooks/useAccountStatus';
 
 // Mock data for customer accounts
 const mockAccounts: Account[] = [
@@ -88,6 +90,13 @@ const mockTransactions: Transaction[] = [
 export default function CustomerDashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAccount, setSelectedAccount] = useState<string>('all');
+  
+  // Mock user ID - in a real app, this would come from authentication
+  const userId = 'user-001';
+  
+  // Use the new hooks for account status integration
+  const { accounts, loading, error, refreshAccounts } = useCustomerAccounts(userId);
+  const { getStatusColor, getStatusLabel, canTransact, getAccountRestrictions } = useAccountStatusHelpers();
 
   // Filter transactions based on search term and selected account
   const filteredTransactions = mockTransactions.filter(transaction => {
@@ -127,6 +136,28 @@ export default function CustomerDashboard() {
     return <Badge variant={variants[status] || 'outline'}>{status}</Badge>;
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p>Loading your account information...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert className="max-w-md mx-auto">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          {error}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -142,6 +173,25 @@ export default function CustomerDashboard() {
         </Badge>
       </div>
 
+      {/* Account Status Alert */}
+      {accounts.length > 0 && accounts.some(acc => acc.onboardingStatus !== 'ACTIVE') && (
+        <Alert>
+          <Clock className="h-4 w-4" />
+          <AlertDescription>
+            {accounts.some(acc => acc.onboardingStatus === 'ONBOARDING_PENDING') && 
+              'Complete your onboarding process to activate your account. '}
+            {accounts.some(acc => acc.onboardingStatus === 'KYC_PENDING') && 
+              'Your KYC application is being reviewed. '}
+            {accounts.some(acc => acc.onboardingStatus === 'KYC_UNDER_REVIEW') && 
+              'Your KYC is under review by our team. '}
+            {accounts.some(acc => acc.onboardingStatus === 'KYC_APPROVED') && 
+              'Your KYC has been approved! Account activation is pending. '}
+            {accounts.some(acc => acc.onboardingStatus === 'KYC_REJECTED') && 
+              'Your KYC application needs attention. Please contact support. '}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Account Summary Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -150,9 +200,9 @@ export default function CustomerDashboard() {
             <Eye className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalBalance.toLocaleString()} ETB</div>
+            <div className="text-2xl font-bold">{accounts.reduce((sum, acc) => sum + acc.currentBalance, 0).toLocaleString()} ETB</div>
             <p className="text-xs text-muted-foreground">
-              Across {mockAccounts.length} accounts
+              Across {accounts.length} accounts
             </p>
           </CardContent>
         </Card>
@@ -162,7 +212,7 @@ export default function CustomerDashboard() {
             <ArrowDownLeft className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalAvailable.toLocaleString()} ETB</div>
+            <div className="text-2xl font-bold">{accounts.reduce((sum, acc) => sum + acc.availableBalance, 0).toLocaleString()} ETB</div>
             <p className="text-xs text-muted-foreground">
               Ready for transactions
             </p>
@@ -171,12 +221,12 @@ export default function CustomerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Accounts</CardTitle>
-            <RefreshCw className="h-4 w-4 text-muted-foreground" />
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockAccounts.filter(acc => acc.state === 'ACTIVE').length}</div>
+            <div className="text-2xl font-bold">{accounts.filter(acc => acc.onboardingStatus === 'ACTIVE').length}</div>
             <p className="text-xs text-muted-foreground">
-              All accounts operational
+              Out of {accounts.length} total
             </p>
           </CardContent>
         </Card>
@@ -196,41 +246,99 @@ export default function CustomerDashboard() {
 
       {/* Account Details */}
       <div className="grid gap-6 md:grid-cols-2">
-        {mockAccounts.map((account) => (
-          <Card key={account.id}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg">{account.accountNumber}</CardTitle>
-                  <CardDescription>{account.accountType} Account</CardDescription>
-                </div>
-                <Badge variant={account.state === 'ACTIVE' ? 'default' : 'secondary'}>
-                  {account.state}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Current Balance</p>
-                  <p className="text-2xl font-bold">{account.currentBalance.toLocaleString()} {account.currency}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Available Balance</p>
-                  <p className="text-2xl font-bold">{account.availableBalance.toLocaleString()} {account.currency}</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" className="flex-1">
-                  Transfer
-                </Button>
-                <Button size="sm" variant="outline" className="flex-1">
-                  CBS Transfer
-                </Button>
-              </div>
+        {accounts.length === 0 ? (
+          <Card className="col-span-full">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No Accounts Found</h3>
+              <p className="text-muted-foreground text-center mb-4">
+                Complete your onboarding process to create your first virtual account.
+              </p>
+              <Button onClick={() => window.location.href = '/onboarding'}>
+                Start Onboarding
+              </Button>
             </CardContent>
           </Card>
-        ))}
+        ) : (
+          accounts.map((account) => {
+            const restrictions = getAccountRestrictions(account);
+            const canMakeTransactions = canTransact(account);
+            
+            return (
+              <Card key={account.id}>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-lg">{account.accountNumber}</CardTitle>
+                      <CardDescription>{account.accountType} Account</CardDescription>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Badge variant={account.state === 'ACTIVE' ? 'default' : 'secondary'}>
+                        {account.state}
+                      </Badge>
+                      <Badge className={getStatusColor(account.onboardingStatus)}>
+                        {getStatusLabel(account.onboardingStatus)}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Current Balance</p>
+                      <p className="text-2xl font-bold">{account.currentBalance.toLocaleString()} {account.currency}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Available Balance</p>
+                      <p className="text-2xl font-bold">{account.availableBalance.toLocaleString()} {account.currency}</p>
+                    </div>
+                  </div>
+                  
+                  {/* Account Restrictions */}
+                  {restrictions.length > 0 && (
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        <div className="space-y-1">
+                          {restrictions.map((restriction, index) => (
+                            <div key={index} className="text-sm">{restriction}</div>
+                          ))}
+                        </div>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  
+                  {/* KYC Notes */}
+                  {account.kycNotes && (
+                    <div className="text-sm text-muted-foreground">
+                      <strong>Note:</strong> {account.kycNotes}
+                    </div>
+                  )}
+                  
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      className="flex-1" 
+                      disabled={!canMakeTransactions}
+                      title={!canMakeTransactions ? 'Complete account activation to enable transfers' : ''}
+                    >
+                      Transfer
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="flex-1"
+                      disabled={!canMakeTransactions}
+                      title={!canMakeTransactions ? 'Complete account activation to enable CBS transfers' : ''}
+                    >
+                      CBS Transfer
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
       </div>
 
       {/* Recent Transactions */}
